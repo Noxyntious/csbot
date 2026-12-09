@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { fetchFaceit } = require('./render-card');
+const { fetchFaceit, fetchLeetifyProfile } = require('./render-card');
 
 const usersFile = path.join(__dirname, 'users.json');
 const settingsFile = path.join(__dirname, 'guild-settings.json');
@@ -59,7 +59,7 @@ function setRolesEnabled(guildId, enabled) {
     fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 2));
 }
 
-async function fetchStats(steamId, faceitApiKey) {
+async function fetchStats(steamId, faceitApiKey, leetifyApiKey) {
     const cached = statsCache.get(steamId);
     if (cached && Date.now() - cached.at < STATS_TTL_MS) return cached;
 
@@ -67,7 +67,7 @@ async function fetchStats(steamId, faceitApiKey) {
     let leetifyFaceit = null;
     let ok = false;
     try {
-        const res = await fetch(`https://api-public.cs-prod.leetify.com/v3/profile?steam64_id=${steamId}`);
+        const res = await fetchLeetifyProfile(steamId, leetifyApiKey);
         if (res.ok) {
             const data = await res.json();
             premier = data.ranks?.premier ?? null;
@@ -163,12 +163,12 @@ async function syncUserRoles(client, discordId, user, stats) {
     }
 }
 
-async function runCycle(client, faceitApiKey) {
+async function runCycle(client, faceitApiKey, leetifyApiKey) {
     if (enabledGuilds(client).length === 0) return;
     const users = loadUsers();
     for (const [discordId, user] of Object.entries(users)) {
         if (!user?.steamId) continue;
-        const stats = await fetchStats(user.steamId, faceitApiKey);
+        const stats = await fetchStats(user.steamId, faceitApiKey, leetifyApiKey);
         await syncUserRoles(client, discordId, user, stats);
     }
 }
@@ -184,12 +184,12 @@ async function applyStats(client, steamId, { premier, faceit }) {
 
 let running = false;
 
-function startRoleSync(client, faceitApiKey) {
+function startRoleSync(client, faceitApiKey, leetifyApiKey) {
     setInterval(async () => {
         if (running) return;
         running = true;
         try {
-            await runCycle(client, faceitApiKey);
+            await runCycle(client, faceitApiKey, leetifyApiKey);
         } catch (error) {
             console.error('[roles] cycle error:', error);
         } finally {

@@ -12,3 +12,7 @@ api_key = "STEAMAPIKEYHERE"
 
 [faceit]
 api_key = "FACEITAPIKEYHERE"
+
+[leetify]
+# required since Leetify locked down its public API; get one at https://leetify.com/app/developer
+api_key = "LEETIFYAPIKEYHERE"
