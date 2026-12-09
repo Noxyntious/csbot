@@ -2,7 +2,7 @@ const { Client, GatewayIntentBits, ActivityType, Collection, REST, Routes, Attac
 const fs = require('fs');
 const path = require('path');
 const toml = require('toml');
-const { renderStatsCard, fetchFaceit } = require('./render-card');
+const { renderStatsCard, fetchFaceit, fetchLeetifyProfile } = require('./render-card');
 const { startRoleSync, applyStats, isRolesEnabled, setRolesEnabled } = require('./roles');
 
 // User data storage
@@ -111,7 +111,11 @@ commands.set('setuser', {
                 throw err;
             }
 
-            const response = await fetch(`https://api-public.cs-prod.leetify.com/v3/profile?steam64_id=${steamId}`);
+            const response = await fetchLeetifyProfile(steamId, config.leetify?.api_key);
+            if (response.status === 401 || response.status === 403) {
+                console.error(`[leetify] auth error ${response.status}: ${await response.text()}`);
+                return interaction.editReply('Leetify rejected the request: missing or invalid API key. Set `leetify.api_key` in config.toml (get one at https://leetify.com/app/developer).');
+            }
             if (!response.ok) {
                 return interaction.editReply(`API returned status ${response.status}. Could not find this player.`);
             }
@@ -198,8 +202,13 @@ commands.set('stats', {
                 throw err;
             }
 
-            const response = await fetch(`https://api-public.cs-prod.leetify.com/v3/profile?steam64_id=${steamId}`);
+            const response = await fetchLeetifyProfile(steamId, config.leetify?.api_key);
 
+            if (response.status === 401 || response.status === 403) {
+                console.error(`[leetify] auth error ${response.status}: ${await response.text()}`);
+                releaseCooldown();
+                return interaction.editReply('Leetify rejected the request: missing or invalid API key. Set `leetify.api_key` in config.toml (get one at https://leetify.com/app/developer).');
+            }
             if (!response.ok) {
                 releaseCooldown();
                 return interaction.editReply(`API returned status ${response.status}. The player may not have a Leetify profile or their profile is private.`);
@@ -372,7 +381,7 @@ client.once('clientReady', async () => {
     if (config.settings.status) {
         client.user.setStatus(config.settings.status);
     }
-    startRoleSync(client, config.faceit?.api_key);
+    startRoleSync(client, config.faceit?.api_key, config.leetify?.api_key);
 });
 
 // stolen

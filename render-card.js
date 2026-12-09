@@ -91,6 +91,12 @@ async function fetchBackground(steam64Id, steamApiKey) {
     return null;
 }
 
+function fetchLeetifyProfile(steam64Id, apiKey) {
+    const headers = {};
+    if (apiKey && apiKey !== 'LEETIFYAPIKEYHERE') headers.Authorization = `Bearer ${apiKey}`;
+    return fetch(`https://api-public.cs-prod.leetify.com/v3/profile?steam64_id=${steam64Id}`, { headers });
+}
+
 async function fetchFaceit(steam64Id, apiKey) {
     if (!apiKey) return null;
     for (const game of ['cs2', 'csgo']) {
@@ -626,4 +632,4 @@ async function renderStatsCard(player, faceitLookup, steamApiKey) {
     return canvas.toBuffer('image/png');
 }
 
-module.exports = { renderStatsCard, fetchFaceit };
+module.exports = { renderStatsCard, fetchFaceit, fetchLeetifyProfile };
